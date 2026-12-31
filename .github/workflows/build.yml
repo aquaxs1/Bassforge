@@ -26,6 +26,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build:web
       - name: Installer + portable EXE bauen
         run: npx electron-builder --win --publish never

@@ -268,7 +268,7 @@ de:{
   fadein:'Fade-In', fadeout:'Fade-Out',
   s_loading:'Lade {i}/{n}: „{name}“ …', s_readerr:'„{name}“ konnte nicht gelesen werden ({err}).', s_added1:'1 Song hinzugefügt.', s_addedN:'{n} Songs hinzugefügt.',
   s_split:'Setz den Playhead (weiße Linie) in den ausgewählten Clip, dann teilen.', s_mix2:'Für Auto-Übergänge brauchst du mindestens zwei Clips.',
-  s_mixdone:'Clips abwechselnd auf Spur 1 und 2 gelegt, mit {s} s Überblendung.', s_first:'Erst Songs hinzufügen.',
+  s_mixdone:'Clips abwechselnd auf Spur 1 und 2 gelegt, mit bis zu {s} s Überblendung.', s_first:'Erst Songs hinzufügen.',
   m_title:'Master', m_info:'{n} Clips · {len} lang', m_vol:'Master-Lautstärke', m_volh:'Wirkt auf den ganzen Mix. Der Master-Limiter verhindert Übersteuern.',
   m_export:'Mix exportieren', m_exporth:'Als Audio-Datei oder als Video im TikTok-Style.', m_help:'Anleitung öffnen',
   c_split:'Teilen', c_dup:'Duplizieren', c_del:'Löschen', c_master:'Master / Export', t_split:'Am Playhead teilen (S)',
@@ -320,7 +320,7 @@ en:{
   fadein:'Fade in', fadeout:'Fade out',
   s_loading:'Loading {i}/{n}: “{name}” …', s_readerr:'“{name}” could not be read ({err}).', s_added1:'1 song added.', s_addedN:'{n} songs added.',
   s_split:'Put the playhead (white line) inside the selected clip, then split.', s_mix2:'You need at least two clips for auto transitions.',
-  s_mixdone:'Clips placed alternately on track 1 and 2 with {s} s crossfades.', s_first:'Add some songs first.',
+  s_mixdone:'Clips placed alternately on track 1 and 2 with up to {s} s crossfades.', s_first:'Add some songs first.',
   m_title:'Master', m_info:'{n} clips · {len} long', m_vol:'Master volume', m_volh:'Affects the whole mix. The master limiter prevents clipping.',
   m_export:'Export mix', m_exporth:'As an audio file or as a TikTok-style video.', m_help:'Open guide',
   c_split:'Split', c_dup:'Duplicate', c_del:'Delete', c_master:'Master / Export', t_split:'Split at playhead (S)',
@@ -793,6 +793,18 @@ let rzT=0; window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTime
 /* ================= Clips ziehen / trimmen / Fades ================= */
 function snapPoints(exceptId){ const pts=[0,pos()]; for(const c of S.clips) if(c.id!==exceptId){ pts.push(c.start,clipEnd(c)); } return pts; }
 function snapT(tm,pts){ if(!S.snap) return tm; const th=10/S.pps; let best=tm, bd=th; for(const p of pts){ const d=Math.abs(p-tm); if(d<bd){ bd=d; best=p; } } return best; }
+function snapClipStart(start,len,pts){
+  if(!S.snap) return start;
+  let best=start, bd=10/S.pps;
+  for(const p of pts){
+    for(const candidate of [p,p-len]){
+      if(candidate<0) continue;
+      const d=Math.abs(candidate-start);
+      if(d<bd){ bd=d; best=candidate; }
+    }
+  }
+  return best;
+}
 function startDrag(e,c,el){
   if(e.button>0) return;
   e.preventDefault(); e.stopPropagation();
@@ -805,8 +817,7 @@ function startDrag(e,c,el){
   const mv=ev=>{
     const dx=(ev.clientX-x0)/S.pps; if(Math.abs(ev.clientX-x0)>2) moved=true; if(!moved) return;
     if(mode==='move'){
-      let s=Math.max(0,o.start+dx); const Lc=clipLen(c);
-      const s1=snapT(s,pts), s2=snapT(s+Lc,pts)-Lc; s = Math.abs(s1-s)<=Math.abs(s2-s)? s1 : s2; c.start=Math.max(0,s);
+      const s=Math.max(0,o.start+dx); c.start=snapClipStart(s,clipLen(c),pts);
       const ln=laneAt(ev.clientX,ev.clientY); if(ln && ln.dataset.t!==c.track){ c.track=ln.dataset.t; ln.append(el); const col=trackColor(track(c.track).ci); el.style.background=hexA(col,.16); el.style.borderColor=hexA(col,.6); }
     } else if(mode==='trimL'){
       let s=snapT(o.start+dx,pts); s=clamp(s, Math.max(0,o.start-o.offset/sp), o.start+(o.dur/sp)-0.05);
@@ -845,12 +856,13 @@ function autoMix(){
   pushHist();
   while(S.tracks.length<2) addTrack();
   const ov=+$('autoLen').value, list=[...S.clips].sort((a,b)=>a.start-b.start||a.track.localeCompare(b.track));
+  const overlaps=list.slice(1).map((c,i)=>Math.min(ov,clipLen(list[i])/3,clipLen(c)/3));
   let tm=0;
   list.forEach((c,i)=>{
-    const Lc=clipLen(c), o=Math.min(ov, Lc/3);
-    c.track=S.tracks[i%2].id; c.start=i===0?0:Math.max(0,tm-o);
-    c.fadeIn = i===0 ? 0 : Math.min(ov, Lc/3);
-    c.fadeOut = i===list.length-1 ? Math.min(3,Lc/4) : Math.min(ov, Lc/3);
+    const Lc=clipLen(c), fadeIn=i===0?0:overlaps[i-1];
+    c.track=S.tracks[i%2].id; c.start=Math.max(0,tm-fadeIn);
+    c.fadeIn=fadeIn;
+    c.fadeOut=i===list.length-1 ? Math.min(3,Lc/4) : overlaps[i];
     tm=c.start+Lc;
   });
   S.playhead=0; changed(); status(t('s_mixdone',{s:ov}),'ok');
@@ -942,6 +954,36 @@ function status(msg,cls='',actions=[]){
 
 /* ================= Speichern (je nach Plattform) ================= */
 function blobToB64(blob){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(r.error); r.readAsDataURL(blob); }); }
+// Mobile writes use the same unique-name behavior as desktop. Serialize the
+// existence check and write so concurrent exports cannot pick the same path.
+let mobileWriteQueue=Promise.resolve();
+async function writeMobileFile(FS,directory,sub,name,data){
+  const prefix=sub?sub+'/':'';
+  const dot=name.lastIndexOf('.');
+  const base=dot>0?name.slice(0,dot):name, ext=dot>0?name.slice(dot):'';
+  for(let i=1;;i++){
+    const path=prefix+(i===1?name:`${base} (${i})${ext}`);
+    try{ await FS.stat({path,directory}); }
+    catch(e){
+      if(e?.code!=='OS-PLUG-FILE-0008') throw e;
+      const r=await FS.writeFile({path,data,directory,recursive:true});
+      return {uri:r.uri,path};
+    }
+  }
+}
+function queueMobileWrite(FS,sub,name,data){
+  const run=mobileWriteQueue.then(async()=>{
+    try{
+      const r=await writeMobileFile(FS,'DOCUMENTS',sub,name,data);
+      return {...r,directory:'DOCUMENTS'};
+    }catch(e){
+      const r=await writeMobileFile(FS,'CACHE','',name,data);
+      return {...r,directory:'CACHE'};
+    }
+  });
+  mobileWriteQueue=run.catch(()=>{});
+  return run;
+}
 async function saveOutput(name, blob){
   if(PLATFORM==='desktop'){
     const r=await NATIVE.saveFile(SET.exportDir||'', name, await blob.arrayBuffer());
@@ -951,9 +993,10 @@ async function saveOutput(name, blob){
   if(IS_MOBILE_APP){
     const FS=CAP.Plugins.Filesystem, SH=CAP.Plugins.Share, data=await blobToB64(blob);
     const sub=(SET.exportSub||'BassForge').replace(/[\\/:*?"<>|]+/g,'').trim()||'BassForge';
-    let uri=null, where='';
-    try{ const r=await FS.writeFile({path:`${sub}/${name}`, data, directory:'DOCUMENTS', recursive:true}); uri=r.uri; where=`${PLATFORM==='ios'?'Dateien › BassForge':'Documents'}/${sub}/${name}`; }
-    catch(e){ const r=await FS.writeFile({path:name, data, directory:'CACHE'}); uri=r.uri; where=name; }
+    const saved=await queueMobileWrite(FS,sub,name,data);
+    const uri=saved.uri, where=saved.directory==='DOCUMENTS'
+      ? `${PLATFORM==='ios'?'Dateien › BassForge':'Documents'}/${saved.path}`
+      : `Cache/${saved.path}`;
     const share=async()=>{ try{ await SH.share({title:name, files:[uri], url:uri}); }catch(_){ try{ await SH.share({title:name, url:uri}); }catch(__){} } };
     status(t('s_savedat',{where}),'ok',SH?[{label:t('share'),icon:'share',run:share}]:[]);
     return;
@@ -1173,17 +1216,24 @@ function drawFrame(ctx,W,H,frame,level=0){
   if(VID.grain>0){ ctx.globalAlpha=0.22*VID.grain/100; ctx.globalCompositeOperation='overlay'; const gt=Ly.grains[frame%4]; const pat=ctx.createPattern(gt,'repeat'); ctx.fillStyle=pat; ctx.fillRect(0,0,W,H); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
 }
 
+function videoRange(){
+  const maxStart=Math.max(0,projEnd()-1);
+  VID.start=clamp(VID.start,0,maxStart);
+  const maxLen=Math.min(60,Math.max(1,Math.floor(projEnd()-VID.start)));
+  VID.len=clamp(Math.round(VID.len),1,maxLen);
+  return {maxStart,maxLen};
+}
 function openVideo(){
   const c=guessClip();
   VID.title = VID.title || cleanName(c.name);
   VID.version = VID.version || versionLabel(c.fx);
-  VID.start = Math.min(VID.start||pos(), Math.max(0,projEnd()-1));
-  VID.len = Math.min(VID.len||30, Math.max(1, Math.floor(projEnd()-VID.start)));
+  VID.start = VID.start||pos();
+  videoRange();
   VID.open=true; renderVideo();
 }
 function vRange(id,label,min,max,step,val,fmt,hint=''){ return `<div class="ctl"><div class="r"><span>${esc(label)}</span><span class="v" id="${id}V">${fmt(val)}</span></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">${hint?`<div class="h">${esc(hint)}</div>`:''}</div>`; }
 function renderVideo(){
-  const box=$('xBody'), {W,H}=vidSize(), maxStart=Math.max(0,projEnd()-1), maxLen=Math.max(1,Math.floor(projEnd()-VID.start));
+  const box=$('xBody'), {W,H}=vidSize(), {maxStart,maxLen}=videoRange();
   const pc=v=>v+' %';
   box.innerHTML=`<div class="vgrid">
     <div class="vprev"><canvas id="vCanvas"></canvas>
@@ -1234,8 +1284,8 @@ function renderVideo(){
       <div class="ihead" style="margin:0"><span class="muted">${esc(t('v_linesdir'))}</span><div class="seg" id="vLdSeg"><button data-ld="v">${esc(t('v_vert'))}</button><button data-ld="h">${esc(t('v_horz'))}</button></div></div>
       <div class="vsec">${esc(t('v_clip'))}</div>
       <div class="grid">
-        ${vRange('vStart',t('v_start'),0,maxStart.toFixed(1),0.1,Math.min(VID.start,maxStart),v=>mmss(+v),t('v_starth'))}
-        ${vRange('vLen',t('v_len'),1,Math.min(60,maxLen),1,Math.min(VID.len,maxLen),v=>v+' s')}
+        ${vRange('vStart',t('v_start'),0,maxStart,0.1,VID.start,v=>mmss(+v),t('v_starth'))}
+        ${vRange('vLen',t('v_len'),1,maxLen,1,VID.len,v=>v+' s')}
       </div>
       <div class="ihead" style="margin:0"><button id="vFromPh">${esc(t('v_fromph'))}</button>
         <label class="fl" style="flex-direction:row;align-items:center">${esc(t('v_aspect'))} <select id="vAsp">${['1:1','9:16','4:5','16:9'].map(a=>`<option ${VID.aspect===a?'selected':''}>${a}</option>`).join('')}</select></label>
@@ -1258,9 +1308,13 @@ function renderVideo(){
   box.querySelectorAll('[data-ld]').forEach(b=>{ b.classList.toggle('on',VID.linesDir===b.dataset.ld); b.onclick=()=>{ VID.linesDir=b.dataset.ld; LAYERS=null; upd(); box.querySelectorAll('[data-ld]').forEach(x=>x.classList.toggle('on',x===b)); }; });
   if($('vBgPick')){ $('vBgPick').onclick=()=>$('vBgFile').click(); $('vBgFile').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const im=new Image(); im.onload=()=>{ VID.bgImg=im; LAYERS=null; }; im.src=URL.createObjectURL(f); }; }
   box.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{ Object.assign(VID,{linesDir:'v',pulse:VID.pulse},VSTYLES[b.dataset.st]); VID.style=b.dataset.st; upd(); await loadFont(); LAYERS=null; renderVideo(); });
-  $('vStart').oninput=e=>{ VID.start=+e.target.value; $('vStartV').textContent=mmss(VID.start); const ml=Math.max(1,Math.floor(projEnd()-VID.start)); $('vLen').max=Math.min(60,ml); if(VID.len>ml){ VID.len=ml; $('vLen').value=ml; $('vLenV').textContent=ml+' s'; } };
-  $('vLen').oninput=e=>{ VID.len=+e.target.value; $('vLenV').textContent=VID.len+' s'; };
-  $('vFromPh').onclick=()=>{ VID.start=Math.min(pos(),Math.max(0,projEnd()-1)); renderVideo(); };
+  $('vStart').oninput=e=>{
+    VID.start=+e.target.value; const {maxLen}=videoRange();
+    $('vStartV').textContent=mmss(VID.start);
+    $('vLen').max=maxLen; $('vLen').value=VID.len; $('vLenV').textContent=VID.len+' s';
+  };
+  $('vLen').oninput=e=>{ VID.len=+e.target.value; videoRange(); $('vLenV').textContent=VID.len+' s'; };
+  $('vFromPh').onclick=()=>{ VID.start=pos(); videoRange(); renderVideo(); };
   $('vAsp').onchange=e=>{ VID.aspect=e.target.value; LAYERS=null; upd(); renderVideo(); };
   $('vQ').onchange=e=>{ VID.quality=e.target.value; upd(); };
   $('vExp').onclick=exportVideo;
@@ -1297,6 +1351,7 @@ function bassEnvelope(ab,fps){
 async function exportVideo(){
   if(VID.busy) return;
   const btn=$('vExp'), prog=p=>{ const el=$('vProg'); if(el) el.style.width=(p*100).toFixed(1)+'%'; };
+  videoRange();
   const {W,H}=vidSize(), FPS=30, SR=48000, len=VID.len, fromT=VID.start;
   VID.busy=true; btn.disabled=true; pause(); prog(0);
   try{
@@ -1377,12 +1432,27 @@ function idb(){
 function store(mode){ return DB.transaction('recent',mode).objectStore('recent'); }
 function reqP(r){ return new Promise((res,rej)=>{ r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function recentList(){ const db=await idb(); if(!db) return null; try{ const all=await reqP(store('readonly').getAll()); return all.sort((a,b)=>b.lastUsed-a.lastUsed); }catch(e){ return null; } }
+async function sameFileContent(a,b){
+  if(!a||!b||a.size!==b.size) return false;
+  const chunkSize=1024*1024;
+  for(let i=0;i<a.size;i+=chunkSize){
+    const [xa,xb]=await Promise.all([readFile(a.slice(i,i+chunkSize)),readFile(b.slice(i,i+chunkSize))]);
+    const av=new Uint8Array(xa), bv=new Uint8Array(xb);
+    if(av.length!==bv.length) return false;
+    for(let j=0;j<av.length;j++) if(av[j]!==bv[j]) return false;
+  }
+  return true;
+}
 async function recentAdd(file,name,duration){
   if(!SET.keepHistory) return null;
   const db=await idb(); if(!db) return null;
   try{
     const all=await recentList()||[];
-    const same=all.find(x=>x.name===name && x.size===file.size);
+    let same=null;
+    for(const x of all){
+      if(x.name!==name||x.size!==file.size) continue;
+      try{ if(await sameFileContent(file,x.blob)){ same=x; break; } }catch(e){ /* unreadable old records cannot match */ }
+    }
     const rec = same ? {...same, lastUsed:Date.now()} : {id:'r'+Date.now()+Math.random().toString(36).slice(2,7), name, size:file.size, type:file.type, duration, addedAt:Date.now(), lastUsed:Date.now(), fx:null, blob:file};
     await reqP(store('readwrite').put(rec));
     const list=(await recentList()||[]);
