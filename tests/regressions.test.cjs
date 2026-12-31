@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 // BassForge keeps its UI and shared app logic in one HTML file. Exercise the
 // actual functions with synthetic inputs and substitutes for native services.
-const html = fs.readFileSync(path.join(__dirname, '../src/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../src/index.html'), 'utf8').replace(/\r\n/g, '\n');
 const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function fn(name) {
   const match = new RegExp('^(?:async )?function '+name+'\\([^\\n]*', 'm').exec(source);
@@ -154,4 +154,19 @@ test('clip snaps when only either start or end is near a snap point', () => {
   assert.equal(snap(0.1,10,[9.9]),0.1,'no negative start from right-edge snap');
   S.snap=false;
   assert.equal(snap(8.1,10,[18]),8.1);
+});
+
+test('AQX chrome accents stay neutral while existing themes remain selectable', () => {
+  const SET={theme:'black',accent:'#dedede'};
+  const {neutralAccent,trackColor}=new Function('SET',functions('neutralAccent','trackColor')+'\nreturn {neutralAccent,trackColor};')(SET);
+  const isNeutral=color=>/^#([0-9a-f]{2})\1\1$/i.test(color);
+  assert.equal(neutralAccent('#dedede'),'#dedede');
+  assert.equal(neutralAccent('invalid'),'#dedede');
+  assert.ok(isNeutral(neutralAccent('#fe6f01')));
+  for(const theme of ['black','dark','light']){
+    SET.theme=theme;
+    for(let i=0;i<6;i++)assert.ok(isNeutral(trackColor(i)));
+  }
+  assert.match(html,/#status\.err\{color:var\(--aqx-error\)\}/);
+  assert.match(html,/#status\.ok\{color:var\(--aqx-success\)\}/);
 });

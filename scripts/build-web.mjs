@@ -33,6 +33,7 @@ for (const [pkg, file] of [['mp4-muxer', 'build/mp4-muxer.js'], ['webm-muxer', '
 
 // Schriften lokal (nur lateinische Zeichensätze, nur woff2)
 const FONTS = [
+  ['bodoni-moda', [600]], ['inter-tight', [400, 500, 600, 700]],
   ['space-grotesk', [400, 500, 700]], ['jetbrains-mono', [500]], ['anton', [400]], ['bebas-neue', [400]],
   ['oswald', [700]], ['archivo-black', [400]], ['bungee', [400]], ['teko', [600]], ['russo-one', [400]],
   ['black-ops-one', [400]], ['permanent-marker', [400]], ['montserrat', [800]], ['playfair-display', [900]],
@@ -40,6 +41,9 @@ const FONTS = [
 ];
 let css = '';
 for (const [pkg, weights] of FONTS) {
+  if (pkg === 'bodoni-moda' || pkg === 'inter-tight') {
+    fs.copyFileSync(nm(`@fontsource/${pkg}/LICENSE`), path.join(www, 'fonts', `${pkg}-LICENSE.txt`));
+  }
   for (const w of weights) {
     const src = fs.readFileSync(nm(`@fontsource/${pkg}/${w}.css`), 'utf8');
     for (const block of src.split('@font-face').slice(1)) {

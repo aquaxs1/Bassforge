@@ -7,7 +7,7 @@
 <title>BassForge – Song Mixer</title>
 <!-- WEB:FONTS -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&family=Anton&family=Bebas+Neue&family=Oswald:wght@700&family=Archivo+Black&family=Bungee&family=Teko:wght@600&family=Russo+One&family=Black+Ops+One&family=Permanent+Marker&family=Montserrat:wght@800&family=Playfair+Display:wght@900&family=Press+Start+2P&family=Monoton&family=Righteous&family=Unbounded:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@600&family=Inter+Tight:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&family=Anton&family=Bebas+Neue&family=Oswald:wght@700&family=Archivo+Black&family=Bungee&family=Teko:wght@600&family=Russo+One&family=Black+Ops+One&family=Permanent+Marker&family=Montserrat:wght@800&family=Playfair+Display:wght@900&family=Press+Start+2P&family=Monoton&family=Righteous&family=Unbounded:wght@800&display=swap" rel="stylesheet">
 <!-- /WEB:FONTS -->
 <!-- WEB:LIBS -->
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
@@ -160,6 +160,43 @@
   .vtoggles{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   @media (max-width:820px){ .vgrid{grid-template-columns:1fr} .vprev{position:static} }
   @media (max-width:640px){ :root{--head:104px;--laneH:78px} .head .btns button{padding:2px 6px} #time{min-width:96px} .zoom input{width:90px} .modal{padding:14px} }
+/* AQX monochrome liquid glass skin; original geometry is retained. */
+:root{--bg:#060606;--panel:rgba(22,22,22,.86);--panel2:rgba(34,34,34,.82);--panel3:#303030;--line:#ffffff20;--line2:#ffffff40;--text:#f4f4f4;--mute:#a8a8a8;--acc:#dfdfdf;--acc2:#f8f8f8;--accRGB:223,223,223}
+html,body{background:transparent;font-family:'Inter Tight',system-ui,sans-serif}
+html{background:#050505}body{background:radial-gradient(ellipse at 82% -10%,#46464648,transparent 45%),radial-gradient(ellipse at 10% 110%,#2e2e2e46,transparent 44%),#050505;font-size:14px;line-height:1.35}
+header{margin:12px 16px 10px;padding:12px 14px;border:1px solid #ffffff20;background:linear-gradient(145deg,#ffffff12,#ffffff04);backdrop-filter:blur(16px);border-radius:18px;box-shadow:inset 0 1px 0 #ffffff10,0 16px 50px #0005}
+header h1{font-family:"Bodoni Moda",Georgia,serif;font-size:25px;letter-spacing:-.045em;font-weight:600}
+header .logo{width:34px;height:38px}
+button,select,.tog,#time{background:linear-gradient(140deg,#ffffff12,#ffffff04);border:1px solid #ffffff22;border-radius:999px}
+button.primary,#playBtn{background:linear-gradient(145deg,var(--acc2),var(--acc));box-shadow:0 6px 24px #ffffff18,inset 0 1px 0 #fff;border:1px solid #ffffff20}
+button.icon{width:auto;height:auto;min-width:36px}.zoom input,input[type=range],input[type=checkbox]{padding:0}
+#tlWrap,.card,.modal,.drawer{border:1px solid #ffffff22;background:linear-gradient(145deg,#ffffff0d,#ffffff03 70%),rgba(15,15,15,.9);box-shadow:inset 0 1px 0 #ffffff14,0 20px 60px #0007;backdrop-filter:blur(18px) saturate(120%);border-radius:18px}
+.head,.rulerRow,.corner{background:#171717}.head{background:linear-gradient(130deg,#202020,#151515)}
+.ctl,.hitem{background:linear-gradient(145deg,#ffffff09,#ffffff03),#171717;border-color:#ffffff16;border-radius:13px}
+.ihead h2{font-family:"Bodoni Moda",Georgia,serif;font-weight:600;font-size:23px}
+.ihead h2 small{font-family:'Inter Tight',sans-serif;font-size:12px}
+#meter i{background:linear-gradient(90deg,#777,#ccc,#fff)}
+.clip .fxb{color:#efefef}.head .tn button{background:transparent}
+.drawer{border-radius:22px 0 0 22px}.modal{background:#171717;border-radius:22px}
+@media(max-width:640px){header{margin:8px 8px 10px;padding:10px 12px;gap:7px}header h1{font-size:22px;margin-right:4px}header .logo{width:27px;height:32px}header .bar{gap:5px}#tlWrap{margin:0 8px}.card{margin:12px 8px 0;padding:12px}.grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}.ihead h2{font-size:21px}.ihead h2 small{display:block;margin-left:0}}
+:root{--aqx-error:#ff929a;--aqx-warning:#efc477;--aqx-success:#8ed3aa;--aqx-info:#9dc8f6;--aqx-debug:#c4b1f5}
+#status.err{color:var(--aqx-error)} #status.warn{color:var(--aqx-warning)} #status.ok{color:var(--aqx-success)}
+body{isolation:isolate;position:relative}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(circle,#eaeaea8c .5px,transparent 1px),radial-gradient(circle,#f0f0f040 .55px,transparent 1px);background-size:61px 71px,97px 113px;background-position:4px 11px,29px 57px;opacity:.29;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+html[data-theme=dark]{--bg:#0e0e0e;--panel:#1b1b1b;--panel2:#242424;--panel3:#303030;--line:#ffffff24;--line2:#ffffff44}
+html[data-theme=dark] body{background:radial-gradient(ellipse at 82% -10%,#66666638,transparent 45%),radial-gradient(ellipse at 10% 110%,#41414146,transparent 44%),#101010}
+html[data-theme=dark] #tlWrap,html[data-theme=dark] .card,html[data-theme=dark] .modal,html[data-theme=dark] .drawer{background:linear-gradient(145deg,#ffffff12,#ffffff06),#1b1b1b}
+html[data-theme=light]{--bg:#f4f4f4;--panel:#fafafa;--panel2:#ededed;--panel3:#e2e2e2;--line:#00000020;--line2:#00000040;--text:#161616;--mute:#5e5e5e;--aqx-error:#a91e37;--aqx-warning:#805100;--aqx-success:#17643c;--aqx-info:#235d9e;--aqx-debug:#6646a4;background:#f4f4f4}
+html[data-theme=light] body{background:radial-gradient(ellipse at 82% -10%,#a7a7a74a,transparent 45%),radial-gradient(ellipse at 10% 110%,#c9c9c946,transparent 44%),#f4f4f4}
+html[data-theme=light] body::before{opacity:.12;filter:invert(1)}
+html[data-theme=light] header,html[data-theme=light] #tlWrap,html[data-theme=light] .card,html[data-theme=light] .modal,html[data-theme=light] .drawer{background:linear-gradient(145deg,#ffffffd2,#ffffff80),#efefef;border-color:#00000020;box-shadow:inset 0 1px 0 #fff,0 16px 40px #00000014}
+html[data-theme=light] button,html[data-theme=light] select,html[data-theme=light] .tog,html[data-theme=light] #time{background:linear-gradient(145deg,#fff,#e3e3e3);border-color:#00000020}
+html[data-theme=light] button.primary,html[data-theme=light] #playBtn{background:linear-gradient(145deg,#4c4c4c,var(--acc));color:#fff}
+html[data-theme=light] .head,html[data-theme=light] .rulerRow,html[data-theme=light] .corner{background:#e8e8e8}
+html[data-theme=light] .ctl,html[data-theme=light] .hitem{background:linear-gradient(145deg,#fcfcfc,#ededed);border-color:#00000018}
+html[data-theme=light] .clip .nm,html[data-theme=light] .clip .fxb{color:#121212;text-shadow:0 1px 2px #fff}
+html[data-theme=light] .head .btns button.on,html[data-theme=light] .tabs button.on,html[data-theme=light] .seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -244,13 +281,19 @@ const IS_MOBILE_APP = PLATFORM==='android' || PLATFORM==='ios';
 
 /* ================= Einstellungen ================= */
 const ACCENTS = [
-  {id:'orange', c:'#fe6f01'}, {id:'red', c:'#ff3b3b'}, {id:'pink', c:'#ff3d8b'}, {id:'purple', c:'#8b5cf6'},
-  {id:'blue', c:'#3b82f6'}, {id:'cyan', c:'#06b6d4'}, {id:'green', c:'#22c55e'}, {id:'gold', c:'#eab308'},
+  {id:'platinum', c:'#dedede'}, {id:'white', c:'#f5f5f5'}, {id:'silver', c:'#b5b5b5'}, {id:'smoke', c:'#969696'},
+  {id:'light-gray', c:'#d0d0d0'}, {id:'pewter', c:'#a8a8a8'}, {id:'graphite', c:'#777777'}, {id:'steel', c:'#c0c0c0'},
 ];
-const DEFAULT_SET = { theme:'black', accent:'#fe6f01', lang: (navigator.language||'de').toLowerCase().startsWith('de')?'de':'en',
+const DEFAULT_SET = { theme:'black', accent:'#dedede', lang: (navigator.language||'de').toLowerCase().startsWith('de')?'de':'en',
   exportDir:'', exportSub:'BassForge', keepHistory:true, historyMax:20 };
 let SET = {...DEFAULT_SET};
 try{ Object.assign(SET, JSON.parse(localStorage.getItem('bassforge.settings')||'{}')); }catch(e){}
+function neutralAccent(color){
+  if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))return '#dedede';
+  const n=parseInt(color.slice(1),16), gray=Math.round(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255));
+  const ch=gray.toString(16).padStart(2,'0'); return '#'+ch+ch+ch;
+}
+SET.accent=neutralAccent(SET.accent);
 function saveSet(){ try{ localStorage.setItem('bassforge.settings', JSON.stringify(SET)); }catch(e){} }
 
 /* ================= Sprache ================= */
@@ -371,11 +414,12 @@ function applyI18n(){
 function hexToRgb(h){ const n=parseInt(h.slice(1),16); return [n>>16,(n>>8)&255,n&255]; }
 function mix(h1,h2,k){ const a=hexToRgb(h1), b=hexToRgb(h2); return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join(''); }
 function lum(h){ const [r,g,b]=hexToRgb(h); return (0.299*r+0.587*g+0.114*b)/255; }
-function trackColor(i){ const a=SET.accent; return [a, mix(a,'#ffffff',.35), mix(a,'#000000',.2), mix(a,'#ffffff',.6), mix(a,'#ff3b1f',.35), mix(a,'#ffd27a',.4)][i%6]; }
+function trackColor(i){ const a=SET.accent; return SET.theme==='light' ? ['#666666','#8b8b8b','#454545','#737373','#9a9a9a','#555555'][i%6] : [a,'#b0b0b0','#858585','#ebebeb','#9a9a9a','#696969'][i%6]; }
 function applyTheme(){
   const r=document.documentElement; r.dataset.theme=SET.theme==='black'?'':SET.theme;
-  r.style.setProperty('--acc',SET.accent); r.style.setProperty('--acc2',mix(SET.accent,'#ffffff',.38));
-  r.style.setProperty('--accRGB',hexToRgb(SET.accent).join(',')); r.style.setProperty('--onAcc', lum(SET.accent)>0.55?'#000':'#fff');
+  const accent=SET.theme==='light' ? mix(SET.accent,'#000000',.72) : SET.accent;
+  r.style.setProperty('--acc',accent); r.style.setProperty('--acc2',mix(accent,'#ffffff',.38));
+  r.style.setProperty('--accRGB',hexToRgb(accent).join(',')); r.style.setProperty('--onAcc', lum(accent)>0.55?'#000':'#fff');
   document.querySelector('meta[name=theme-color]').content = SET.theme==='light' ? '#eef0f3' : '#000000';
 }
 
@@ -1627,7 +1671,7 @@ async function renderMenu(){
       <div><button id="sReset">${esc(t('set_reset'))}</button></div>
       <div class="muted" style="margin-top:10px">BassForge · ${esc(PLATFORM)}</div>
     </div>`;
-    const setAcc=c=>{ SET.accent=c; saveSet(); applyTheme(); render(); renderMenu(); };
+    const setAcc=c=>{ SET.accent=neutralAccent(c); saveSet(); applyTheme(); render(); renderMenu(); };
     body.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{ SET.theme=b.dataset.th; saveSet(); applyTheme(); render(); renderMenu(); });
     body.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>setAcc(b.dataset.ac));
     $('sAcc').onchange=e=>setAcc(e.target.value);
